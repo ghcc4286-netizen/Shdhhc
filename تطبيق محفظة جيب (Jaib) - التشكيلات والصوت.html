@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>جيب - Jaib</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0b0b0c;
+      color: #ffffff;
+      height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+    }
+
+    /* حاوية التطبيق الرئيسية بمقاس الجوال */
+    .app-shell {
+      max-width: 430px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: #121212;
+      position: relative;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
+    }
+
+    /* إخفاء شريط التمرير مع إبقاء التمرير سلساً */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* حقول الإدخال ذات العنوان العائم (Outlined Floating Label) */
+    .jaib-field {
+      position: relative;
+      border: 1px solid #3c3c40;
+      border-radius: 13px;
+      background-color: transparent;
+      transition: border-color 0.2s ease;
+    }
+    .jaib-field:focus-within {
+      border-color: #7c7c82;
+    }
+    .jaib-field-label {
+      position: absolute;
+      top: -10px;
+      right: 14px;
+      background-color: #121212;
+      padding: 0 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #b4b4b8;
+      line-height: 1.2;
+      pointer-events: none;
+    }
+
+    /* الحقول القابلة للتعديل المباشر بدون تشويه الشكل */
+    .editable-inline {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: inherit;
+      font: inherit;
+      width: 100%;
+      padding: 0;
+      margin: 0;
+      border-bottom: 1px dashed transparent;
+      transition: border-color 0.2s;
+    }
+    .editable-inline:focus {
+      border-bottom-color: rgba(217, 30, 54, 0.7);
+    }
+
+    /* حركة ظهور النافذة المنبثقة من الأسفل */
+    @keyframes slideUpSheet {
+      from {
+        transform: translateY(100%);
+        opacity: 0.7;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+    .sheet-animate {
+      animation: slideUpSheet 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* التشكيلة الهندسية داخل البطاقة الحمراء */
+    .jaib-card-gradient {
+      background: linear-gradient(135deg, #d61c2e 0%, #c11324 100%);
+    }
+
+    /* لوحة التحكم بالصوت المنسدلة */
+    .sound-popover {
+      background: #1c1c1f;
+      border: 1px solid #323238;
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
+    }
+
+    /* تأثير الضغط على الأزرار والبطاقات */
+      <!-- الرأس العلوي: الترحيب + أيقونات الصوت والإشعارات والدعم -->
+      <header class="px-4 pt-3 pb-1 flex items-center justify-between relative">
+        <!-- اليمين: صباح الخير + اسم المستخدم (قابل للتعديل بالضغط) -->
+        <div class="flex flex-col">
+          <h1 class="text-[20px] font-extrabold text-white leading-tight tracking-tight">صباح الخير</h1>
+          <input 
+            id="homeUserName" 
+            type="text" 
+            value="بدور" 
+            aria-label="اسم المستخدم"
+            class="editable-inline text-[14px] font-medium text-[#b5b5b9] mt-0.5 w-36"
+            onchange="syncUserName(this.value)"
+          />
+        </div>
+
+        <!-- اليسار: زر صوت الترن + زر الدعم الفني (روبوت بسماعة) + زر الإشعارات (جرس) -->
+        <div class="flex items-center gap-2">
+          <!-- زر التحكم بصوت "الترن" وإرفاق مقطع صوتي -->
+          <button 
+            type="button" 
+            id="soundToggleBtn"
+            onclick="toggleSoundPanel(event)" 
+            title="إعدادات صوت الترن"
+            aria-label="إعدادات صوت الترن"
+            class="w-[40px] h-[40px] rounded-[13px] bg-[#1e1e21] border border-[#2a2a2e] flex items-center justify-center tap-scale relative"
+          >
+            <svg id="soundHeaderIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <span id="customAudioBadge" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#D91E36]"></span>
+          </button>
+
+          <!-- زر الدعم الفني / الروبوت -->
+          <button type="button" onclick="showToast('خدمة العملاء متوفرة على مدار الساعة')" class="w-[42px] h-[42px] rounded-[13px] bg-[#1e1e21] border border-[#2a2a2e] flex items-center justify-center tap-scale">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M5 13V11C5 7.13401 8.13401 4 12 4C15.866 4 19 7.13401 19 11V13" stroke="#D91E36" stroke-width="1.65" stroke-linecap="round"/>
+              <rect x="3.5" y="10.5" width="2.2" height="5" rx="1" stroke="#D91E36" stroke-width="1.4"/>
+              <rect x="18.3" y="10.5" width="2.2" height="5" rx="1" stroke="#D91E36" stroke-width="1.4"/>
+              <rect x="7" y="8" width="10" height="9.5" rx="2.5" stroke="#d4d4d8" stroke-width="1.4"/>
+              <circle cx="10" cy="12" r="1" fill="#D91E36"/>
+              <circle cx="14" cy="12" r="1" fill="#D91E36"/>
+              <path d="M10 14.8H14" stroke="#d4d4d8" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <!-- زر الجرس -->
+          <button type="button" onclick="showToast('لا توجد إشعارات جديدة')" class="w-[42px] h-[42px] rounded-[13px] bg-[#1e1e21] border border-[#2a2a2e] flex items-center justify-center tap-scale">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3.5C8.96243 3.5 6.5 5.96243 6.5 9V13.2L5.1 15.1C4.7 15.65 5.09 16.4 5.77 16.4H18.23C18.91 16.4 19.3 15.65 18.9 15.1L17.5 13.2V9C17.5 5.96243 15.0376 3.5 12 3.5Z" stroke="#e4e4e7" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M9.8 18.8C10.25 19.65 11.06 20.2 12 20.2C12.94 20.2 13.75 19.65 14.2 18.8" stroke="#D91E36" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- لوحة إعدادات صوت الترن وإرفاق ملف صوتي -->
+        <div id="soundPanel" onclick="event.stopPropagation()" class="hidden sound-popover absolute top-[58px] left-4 right-4 z-50 p-4 text-right">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#2c2c32]">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#e11d38]"></span>
+              <span class="text-[14px] font-extrabold text-white">صوت الترن عند التنفيذ</span>
+            </div>
+            <button type="button" onclick="closeSoundPanel()" class="text-[#9ca3af] hover:text-white text-[12px] font-bold px-2 py-0.5 rounded bg-[#26262b]">إغلاق</button>
+          </div>
+
+          <div class="flex items-center justify-between bg-[#151518] border border-[#28282e] rounded-[12px] px-3 py-2.5 mb-3">
+            <div>
+              <div class="text-[13px] font-bold text-white">تشغيل صوت الترن تلقائياً</div>
+              <div id="soundSourceLabel" class="text-[11px] text-[#9ca3af] mt-0.5">النغمة الافتراضية المدمجة (ترن)</div>
+            </div>
+            <button 
+              type="button" 
+              id="soundEnabledSwitch"
+              onclick="toggleSoundEnabled()"
+              class="w-12 h-6 rounded-full bg-[#e11d38] transition-colors relative p-0.5 flex-shrink-0"
+              aria-label="تفعيل أو تعطيل الصوت"
+            >
+              <span id="soundSwitchKnob" class="w-5 h-5 rounded-full bg-white block transition-transform translate-x-0"></span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mb-2.5">
+            <button 
+              type="button" 
+              onclick="playTernSound(true)" 
+              class="h-[38px] rounded-[11px] bg-[#26262b] hover:bg-[#303037] border border-[#3a3a42] text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5 tap-scale"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="#e11d38"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span>تجربة الصوت</span>
+            </button>
+
+            <label 
+              for="customAudioFileInput" 
+              class="h-[38px] rounded-[11px] bg-[#2b1418] hover:bg-[#38181e] border border-[#d91e36] text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5 cursor-pointer tap-scale"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff6b7d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <span>إرفاق مقطع صوتي</span>
+            </label>
+            <input 
+              id="customAudioFileInput" 
+              type="file" 
+              accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac" 
+              class="hidden" 
+              onchange="handleCustomAudioUpload(event)"
+            />
+          </div>
+
+          <div id="customAudioControls" class="hidden items-center justify-between text-[11px] text-[#d4d4d8] bg-[#151518] rounded-[10px] px-2.5 py-1.5">
+            <span id="uploadedFileName" class="truncate max-w-[190px] font-semibold text-emerald-400"></span>
+            <button type="button" onclick="clearCustomAudio()" class="text-[#ff6b7d] font-bold hover:underline">استعادة الافتراضي</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- نص: اسحب للأسفل للتحديث -->
+      <div class="text-center py-1.5 flex items-center justify-center gap-1 text-[11px] text-[#7a7a80] font-medium">
+        <span>اسحب للأسفل للتحديث</span>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="7 7 12 12 17 7"></polyline>
+          <polyline points="7 13 12 18 17 13"></polyline>
+        </svg>
+      </div>
+
+      <!-- قسم البطاقات الدوارة (Carousel) -->
+      <div class="relative w-full flex items-center justify-center overflow-hidden my-1">
+        
+        <!-- بطاقة جانبية يمنى جزئية (Peeking Right Card) -->
+        <div class="w-[38px] h-[172px] rounded-l-[18px] bg-[#1e1e21] border-y border-l border-[#2b2b30] flex-shrink-0 ml-2.5 opacity-80 relative overflow-hidden">
+          <div class="p-2.5 opacity-60">
+            <svg width="24" height="24" viewBox="0 0 40 40" fill="none">
+              <path d="M8 8H26V22C26 27.5 21.5 32 16 32C10.5 32 6 27.5 6 22V14" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="14" cy="17" r="2.5" fill="#fff"/>
+            </svg>
+          </div>
+          <!-- زخرفة سفلية خفيفة -->
+          <div class="absolute -bottom-6 -left-6 w-24 h-24 rounded-full border-[8px] border-dashed border-white/10"></div>
+        </div>
+
+        <!-- البطاقة الرئيسية الحمراء النشطة (Active Yemeni Riyal Card) -->
+        <div class="flex-1 max-w-[272px] h-[186px] rounded-[20px] jaib-card-gradient p-4 relative overflow-hidden shadow-[0_10px_28px_rgba(214,28,46,0.3)] flex flex-col justify-between">
+          
+          <!-- التشكيلة الهندسية الشعاعية الدقيقة أسفل يسار البطاقة (نقاط، أقواس كبسولية، وعلامات + متدرجة) -->
+          <svg class="absolute bottom-0 left-0 w-[188px] h-[142px] pointer-events-none" viewBox="0 0 190 145" fill="none">
+            <g fill="#7d0b16" fill-opacity="0.46" stroke="#7d0b16" stroke-opacity="0.46">
+              <!-- القوس الشعاعي الأول (الأقرب للزاوية السفلية اليسرى) -->
+              <circle cx="11" cy="134" r="2.1"/>
+              <circle cx="13" cy="121" r="2.3"/>
+              <circle cx="18" cy="108" r="2.5"/>
+              <circle cx="27" cy="96" r="2.4"/>
+              <rect x="37" y="83" width="6.5" height="2.6" rx="1.3" transform="rotate(-36 37 83)"/>
+              <circle cx="51" cy="77" r="2.2"/>
+              <path d="M64 68V73M61.5 70.5H66.5" stroke-width="1.6" stroke-linecap="round"/>
+
+              <!-- القوس الشعاعي الثاني -->
+              <circle cx="23" cy="136" r="2.3"/>
+              <rect x="24" y="121" width="7" height="2.8" rx="1.4" transform="rotate(-76 24 121)"/>
+              <circle cx="31" cy="109" r="2.5"/>
+              <rect x="39" y="96" width="7.5" height="2.8" rx="1.4" transform="rotate(-48 39 96)"/>
+              <circle cx="52" cy="88" r="2.4"/>
+              <rect x="63" y="78" width="7" height="2.6" rx="1.3" transform="rotate(-32 63 78)"/>
+              <circle cx="77" cy="73" r="2.2"/>
+              <path d="M90 66V71M87.5 68.5H92.5" stroke-width="1.6" stroke-linecap="round"/>
+
+              <!-- القوس الشعاعي الثالث -->
+              <rect x="35" y="133" width="7.5" height="2.8" rx="1.4" transform="rotate(-82 35 133)"/>
+              <circle cx="40" cy="121" r="2.4"/>
+              <rect x="46" y="108" width="8" height="2.8" rx="1.4" transform="rotate(-58 46 108)"/>
+              <circle cx="57" cy="99" r="2.5"/>
+              <rect x="67" y="88" width="8" height="2.8" rx="1.4" transform="rotate(-40 67 88)"/>
+              <circle cx="81" cy="82" r="2.4"/>
+              <rect x="93" y="75" width="7" height="2.6" rx="1.3" transform="rotate(-24 93 75)"/>
+              <circle cx="107" cy="72" r="2.1"/>
+
+              <!-- القوس الشعاعي الرابع -->
+              <circle cx="51" cy="135" r="2.4"/>
+              <rect x="55" y="120" width="8" height="2.8" rx="1.4" transform="rotate(-68 55 120)"/>
+              <circle cx="64" cy="110" r="2.5"/>
+              <rect x="73" y="99" width="8.5" height="2.9" rx="1.45" transform="rotate(-46 73 99)"/>
+              <circle cx="86" cy="92" r="2.5"/>
+              <rect x="97" y="84" width="8" height="2.8" rx="1.4" transform="rotate(-30 97 84)"/>
+              <circle cx="111" cy="80" r="2.3"/>
+              <path d="M124 76V81M121.5 78.5H126.5" stroke-width="1.6" stroke-linecap="round"/>
+
+              <!-- القوس الشعاعي الخامس -->
+              <rect x="66" y="133" width="8" height="2.8" rx="1.4" transform="rotate(-76 66 133)"/>
+              <circle cx="73" cy="121" r="2.5"/>
+              <rect x="81" y="110" width="8.5" height="2.9" rx="1.45" transform="rotate(-52 81 110)"/>
+              <circle cx="93" cy="102" r="2.5"/>
+              <rect x="104" y="93" width="8.5" height="2.9" rx="1.45" transform="rotate(-35 104 93)"/>
+              <circle cx="118" cy="89" r="2.3"/>
+              <rect x="129" y="84" width="7.5" height="2.6" rx="1.3" transform="rotate(-20 129 84)"/>
+              <circle cx="143" cy="83" r="2"/>
+
+              <!-- القوس الشعاعي السادس (الأبعد نحو اليمين والأعلى) -->
+              <circle cx="83" cy="135" r="2.4"/>
+              <rect x="89" y="121" width="8.5" height="2.9" rx="1.45" transform="rotate(-58 89 121)"/>
+              <circle cx="100" cy="113" r="2.5"/>
+              <rect x="110" y="104" width="8.5" height="2.9" rx="1.45" transform="rotate(-40 110 104)"/>
+              <circle cx="123" cy="99" r="2.4"/>
+              <rect x="134" y="93" width="8" height="2.7" rx="1.35" transform="rotate(-24 134 93)"/>
+              <circle cx="148" cy="91" r="2.1"/>
+              <path d="M161 90V94.5M158.8 92.2H163.2" stroke-width="1.5" stroke-linecap="round"/>
+
+              <!-- القوس الشعاعي السابع -->
+              <rect x="99" y="133" width="8.5" height="2.8" rx="1.4" transform="rotate(-64 99 133)"/>
+              <circle cx="108" cy="124" r="2.4"/>
+              <rect x="118" y="115" width="8.5" height="2.8" rx="1.4" transform="rotate(-45 118 115)"/>
+              <circle cx="130" cy="110" r="2.3"/>
+              <rect x="141" y="105" width="7.5" height="2.6" rx="1.3" transform="rotate(-28 141 105)"/>
+              <circle cx="154" cy="104" r="2"/>
+
+              <!-- القوس الشعاعي الثامن -->
+              <circle cx="116" cy="135" r="2.2"/>
+              <rect x="125" y="126" width="8" height="2.7" rx="1.35" transform="rotate(-48 125 126)"/>
+              <circle cx="137" cy="121" r="2.2"/>
+              <rect x="148" y="116" width="7.5" height="2.6" rx="1.3" transform="rotate(-30 148 116)"/>
+              <circle cx="160" cy="116" r="1.9"/>
+
+              <!-- القوس الشعاعي التاسع (أطراف خفيفة عند أسفل اليمين) -->
+              <rect x="133" y="135" width="7.5" height="2.6" rx="1.3" transform="rotate(-42 133 135)"/>
+              <circle cx="145" cy="131" r="2"/>
+              <circle cx="157" cy="129" r="1.8"/>
+            </g>
+          </svg>
+
+          <!-- الجزء العلوي من البطاقة: يمين (حساب / ريال يمني) ويسار (شعار جيب Jaib) -->
+          <div class="flex items-start justify-between relative z-10">
+            <!-- اليمين -->
+            <div class="flex flex-col text-right pr-2 pt-1">
+              <span class="text-[12.5px] font-medium text-white/85">حساب</span>
+              <span class="text-[19px] font-extrabold text-white mt-0.5 tracking-tight">ريال يمني</span>
+              <!-- نقاط الرصيد أو الرصيد الفعلي -->
+              <div class="mt-2.5 flex items-center gap-1.5" id="homeBalanceContainer">
+                <span id="homeBalanceDots" class="flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-white inline-block"></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-white inline-block"></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-white inline-block"></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-white inline-block"></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-white inline-block"></span>
+                </span>
+                <span id="homeBalanceValue" class="hidden text-[17px] font-extrabold text-white tracking-wide">150,000</span>
+              </div>
+            </div>
+
+            <!-- اليسار: شعار جيب Jaib -->
+            <div class="flex items-center gap-1.5 pt-1" dir="ltr">
+              <svg width="34" height="34" viewBox="0 0 44 44" fill="none">
+                <path d="M8 10H31V24C31 30.6274 25.6274 36 19 36C12.3726 36 7 30.6274 7 24V17" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="16.5" cy="20" r="2.7" fill="#FFFFFF"/>
+              </svg>
+              <div class="flex flex-col leading-none text-white">
+                <span class="text-[15px] font-extrabold tracking-tight">جـيـب</span>
+                <span class="text-[12.5px] font-bold tracking-normal mt-0.5">Jaib</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- أسفل البطاقة: زر العين لإظهار/إخفاء الرصيد -->
+          <div class="flex justify-end items-end relative z-10 pl-2">
+            <button type="button" onclick="toggleHomeBalance()" class="p-1.5 rounded-full hover:bg-white/10 transition" aria-label="إظهار أو إخفاء الرصيد">
+              <svg id="homeEyeIcon" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                <line x1="2" y1="2" x2="22" y2="22"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- بطاقة جانبية يسرى جزئية (Peeking Left Dollar Card) -->
+        <div class="w-[38px] h-[172px] rounded-r-[18px] bg-[#1e1e21] border-y border-r border-[#2b2b30] flex-shrink-0 mr-2.5 opacity-85 relative overflow-hidden p-2.5 flex flex-col justify-between">
+          <div class="text-right whitespace-nowrap">
+            <div class="text-[10px] text-gray-400">حساب</div>
+            <div class="text-[13px] font-bold text-gray-200 mt-0.5">دولار أمـ</div>
+            <div class="flex gap-0.5 mt-2">
+              <span class="w-1 h-1 rounded-full bg-gray-300"></span>
+              <span class="w-1 h-1 rounded-full bg-gray-300"></span>
+              <span class="w-1 h-1 rounded-full bg-gray-300"></span>
+              <span class="w-1 h-1 rounded-full bg-gray-300"></span>
+            </div>
+          </div>
+          <div class="opacity-60">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d4d4d8" stroke-width="2">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8"/>
+              <line x1="2" y1="2" x2="22" y2="22"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- مؤشر النقاط الثلاث أسفل البطاقة -->
+      <div class="flex items-center justify-center gap-1.5 my-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#4e4e54]"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-[#D91E36]"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+      </div>
+
+      <!-- البنر الإعلاني: معك جيب / معك الأمان والثقة -->
+      <div class="px-4 my-1.5 flex items-center gap-2.5 overflow-hidden">
+        <div class="flex-1 h-[84px] rounded-[16px] bg-gradient-to-l from-[#b31227] via-[#d31932] to-[#9c0f21] relative overflow-hidden flex items-center justify-between px-4 shadow-md">
+          <!-- خلفية ديكور غرفة حمراء ناعمة -->
+          <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle at 20% 50%, #ff7588 0%, transparent 60%);"></div>
+          
+          <!-- النص على اليمين -->
+          <div class="relative z-10 text-right">
+            <div class="text-[21px] font-extrabold text-white leading-tight drop-shadow-sm">معك جـيـب</div>
+            <div class="text-[12.5px] font-bold text-white/95 mt-0.5">معك الأمان والثقة</div>
+          </div>
+
+          <!-- رسم توضيحي أنيق ليد تحمل جوالاً يعرض تطبيق جيب -->
+          <div class="relative z-10 h-full flex items-end pt-2 pl-1">
+            <div class="w-[54px] h-[74px] bg-[#18181b] rounded-t-[10px] border-2 border-[#3f3f46] p-1 flex flex-col gap-1 shadow-lg">
+              <div class="w-full h-[22px] rounded-[4px] bg-[#D91E36] flex items-center justify-center">
+                <div class="w-2.5 h-2.5 rounded-full border border-white"></div>
+              </div>
+              <div class="grid grid-cols-3 gap-0.5 flex-1">
+                <div class="bg-white/90 rounded-[2px]"></div>
+                <div class="bg-white/90 rounded-[2px]"></div>
+                <div class="bg-white/90 rounded-[2px]"></div>
+                <div class="bg-white/90 rounded-[2px]"></div>
+                <div class="bg-white/90 rounded-[2px]"></div>
+                <div class="bg-white/90 rounded-[2px]"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- طرف بنر جانبي على اليسار -->
+        <div class="w-[14px] h-[84px] rounded-r-[14px] bg-[#7f101e] flex-shrink-0 opacity-85"></div>
+      </div>
+
+      <!-- شبكة الخدمات 3×3 (مطابقة للصورة 1 بدقة تامة) -->
+      <div class="px-4 mt-2.5 grid grid-cols-3 gap-2.5">
+        
+        <!-- 1. تحويلات مالية (تفاعلي -> يفتح شاشة تحويلات مالية) -->
+        <button type="button" onclick="navigateTo('screen-transfers')" class="bg-[#1e1e21] hover:bg-[#252529] border border-[#27272b] rounded-[16px] h-[94px] flex flex-col items-center justify-center gap-2 tap-scale">
+          <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="13" stroke="#9ca3af" stroke-width="1.5"/>
+            <!-- سهم علوي يمين إلى يسار -->
+            <path d="M12 15H24M24 15L20.5 11.5" stroke="#D91E36" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- سهم سفلي يسار إلى يمين -->
+            <path d="M24 21H12M12 21L15.5 24.5" stroke="#D91E36" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="text-[12.5px] font-bold text-[#e4e4e7]">تحويلات مالية</span>
+        </button>
+
+        <!-- 2. حوالات محلية -->
+        <button type="button" class="bg-[#1e1e21] border border-[#27272b] rounded-[16px] h-[94px] flex flex-col items-center justify-center gap-2 cursor-default">
+          <svg width="36" height="32" viewBox="0 0 44 36" fill="none">
+            <path d="M8 22L28 9V27L8 22Z" stroke="#71717a" stroke-width="1.3" stroke-linejoin="round"/>
+            <text x="22" y="22" text-anchor="middle" fill="#D91E36" font-size="11" font-weight="800" font-family="Cairo">تحويل</text>
+          </svg>
+          <span class="text-[12.5px] font-bold text-[#e4e4e7]">حوالات محلية</span>
+        </button>
+
+        <!-- 3. الشحن والسداد -->
+        <button type="button" class="bg-[#1e1e21] border border-[#27272b] rounded-[16px] h-[94px] flex flex-col items-center justify-center gap-2 cursor-default">
+          <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+            <path d="M11 7H25V28L22.5 26L20 28L17.5 26L15 28L12.5 26L11 27.5V7Z" stroke="#9ca3af" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M14.5 13H21.5V17.5C21.5 19.5 19.9 21 18 21C16.1 21 14.5 19.5 14.5 17.5V15.5" stroke="#D91E36" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="17.5" cy="16" r="1.2" fill="#D91E36"/>
+          </svg>
+          <span class="text-[12.5px] font-bold text-[#e4e4e7]">الشحن والسداد</span>
+        </button>
+
+        <!-- 4. شراء اونلاين -->
+        <button type="button" class="bg-[#1e1e21] border border-[#27272b] rounded-[16px] h-[94px] flex flex-col items-center justify-center gap-2 cursor-default">
+          <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+            <rect x="11" y="7" width="12" height="22" rx="2.5" stroke="#9ca3af" stroke-width="1.5"/>
+            <circle cx="17" cy="25" r="1" fill="#9ca3af"/>
+            <circle cx="23" cy="14" r="5" fill="#1e1e21" stroke="#D91E36" stroke-width="1.6"/>
+            <path d="M20.5 14H25.5M23 11.5V16.5" stroke="#D91E36" stroke-width="1.2"/>
+          </svg>
+          <span class="text-[12.5px] font-bold text-[#e4e4e7]">شراء اونلاين</span>
+        </button>
+
+        <!-- 5. دفع المشتريات (تفاعلي -> يفتح شاشة دفع المشتريات) -->
+        <button type="button" onclick="navigateTo('screen-purchases')" class="bg-[#1e1e21] hover:bg-[#252529] border border-[#27272b] rounded-[16px] h-[94px] flex flex-col items-center justify-center gap-2 tap-scale">
+          <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+            <path d="M10 14H26L27.5 27C27.6 28.1 26.7 29 25.6 29H10.4C9.3 29 8.4 28.1 8.5 27L10 14Z" stroke="#9ca3af" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M14 14V11C14 8.8 15.8 7 18 7C20.2 7 22 8.8 22 11V14" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M14 20C14.8 22.3 16.3 23.5 18 23.5C19.7 23.5 21.2 22.3 22 20" stroke="#D91E36" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+          <span class="text-[12.5px] font-bold text-[#e4e4e7]">دفع المشتريات</span>
+        </button>
+
+        <!-- 6. سحب نقدي -->
+        <button type="button" class="bg-[#1e1e21] border border-[#27272b] rounded-[16px] h-[94px] flex flex-col items-center justify-center gap-2 cursor-default">
+          <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+            <path d="M14 8V12M18 7V12M22 8V12" stroke="#D91E36" stroke-width="1.7" stroke-linecap="round"/>
+            <rect x="9" y="15" width="18" height="11" rx="2" stroke="#9ca3af" stroke-width="1.5"/>
+            <circle cx="18" cy="20.5" r="2.2" stroke="#9ca3af" stroke-width="1.4"/>
+            <circle cx="12" cy="20.5" r="0.9" fill="#9ca3af"/>
+            <circle cx="24" cy="20.5" r="0.9" fill="#9ca3af"/>
+          </svg>
+          <span class="text-[12.5px] font-bold text-[#e4e4e7]">سحب نقدي</span>
+        </button>
+
+        <!-- 7. المدفوعات -->
+        <button type="button" class="bg-[#1e1e21] border border-[#27272b] rounded-[16px] h-[94px] flex flex-col items-center justify-center gap-2 cursor-default">
+          <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+            <rect x="9" y="12" width="18" height="15" rx="2.5" stroke="#9ca3af" stroke-width="1.5"/>
+            <path d="M13 12V9L22 7V12" stroke="#9ca3af" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M22 18H27V22H22C20.9 22 20 21.1 20 20C20 18.9 20.9 18 22 18Z" stroke="#D91E36" stroke-width="1.6"/>
+          </svg>
+          <span class="text-[12.5px] font-bold text-[#e4e4e7]">المدفوعات</span>
+        </button>
+
+        <!-- 8. خدمات ترفيه -->
+        <button type="button" class="bg-[#1e1e21] border border-[#27272b] rounded-[16px] h-[94px] flex flex-col items-center justify-center gap-2 cursor-default">
+          <svg width="34" height="32" viewBox="0 0 38 36" fill="none">
+            <path d="M11 13H27C30.3 13 33 15.7 33 19C33 22.3 30.3 25 27 25H24L21.5 22.5H16.5L14 25H11C7.7 25 5 22.3 5 19C5 15.7 7.7 13 11 13Z" stroke="#9ca3af" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M12 16.5V21.5M9.5 19H14.5" stroke="#D91E36" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="25" cy="17.5" r="1.1" fill="#9ca3af"/>
+            <circle cx="27.5" cy="20" r="1.1" fill="#9ca3af"/>
+          </svg>
+          <span class="text-[12.5px] font-bold text-[#e4e4e7]">خدمات ترفيه</span>
+        </button>
+
+        <!-- 9. جيبي (مع شارة حمراء "جديد") -->
+        <button type="button" class="bg-[#1e1e21] border border-[#27272b] rounded-[16px] h-[94px] flex flex-col items-center justify-center gap-2 relative cursor-default">
+          <span class="absolute top-1.5 left-1.5 bg-[#D91E36] text-white text-[9.5px] font-bold px-2 py-0.5 rounded-[6px] leading-none">جديد</span>
+          <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+            <path d="M10 10H26V20C26 24.4 22.4 28 18 28C13.6 28 10 24.4 10 20V10Z" stroke="#9ca3af" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M14 14H22V18" stroke="#D91E36" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="text-[12.5px] font-bold text-[#e4e4e7]">جيبي</span>
+        </button>
+
+      </div>
+
+      <!-- قسم العمليات الأخيرة أسفل الشاشة -->
+      <div class="px-4 mt-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-[18px] font-extrabold text-white">العمليات</h2>
+        </div>
+
+        <div id="homeLatestOpCard" class="bg-[#1e1e21] border border-[#27272b] rounded-[16px] px-3.5 py-3 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-[12px] bg-[#26262a] flex items-center justify-center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d4d4d8" stroke-width="1.6">
+                <path d="M8 4V7M12 3V7M16 4V7" stroke-linecap="round"/>
+                <rect x="4" y="9" width="16" height="10" rx="2"/>
+                <circle cx="12" cy="14" r="2"/>
+              </svg>
+            </div>
+            <div class="flex flex-col">
+              <span id="homeLatestOpTitle" class="text-[14px] font-bold text-white">الشحن والسداد</span>
+              <span id="homeLatestOpSub" class="text-[11px] text-[#8e8e93] hidden"></span>
+            </div>
+          </div>
+          <div class="text-left" dir="ltr">
+            <span id="homeLatestOpAmount" class="text-[14px] font-extrabold text-[#D91E36]">-250</span>
+            <span class="text-[12px] font-semibold text-[#a1a1aa] ml-1">ريال يمني</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- شريط التنقل السفلي الثابت مع الزر الأحمر الدائري في المنتصف -->
+      <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-[#18181b] border-t border-[#26262a] h-[68px] px-4 flex items-center justify-between z-30">
+        <!-- الرئيسية -->
+        <button type="button" onclick="navigateTo('screen-home')" class="flex flex-col items-center justify-center gap-1 w-14">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#D91E36">
+            <path d="M12 3L4 9.5V20C4 20.55 4.45 21 5 21H9.5V15H14.5V21H19C19.55 21 20 20.55 20 20V9.5L12 3Z"/>
+          </svg>
+          <span class="text-[11px] font-bold text-[#D91E36]">الرئيسية</span>
+        </button>
+
+        <!-- الخدمات -->
+        <button type="button" class="flex flex-col items-center justify-center gap-1 w-14 text-[#8e8e93]">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M7 7V6C7 3.24 9.24 1 12 1C14.76 1 17 3.24 17 6V7H20C20.55 7 21 7.45 21 8V19C21 20.66 19.66 22 18 22H6C4.34 22 3 20.66 3 19V8C3 7.45 3.45 7 4 7H7ZM9 7H15V6C15 4.34 13.66 3 12 3C10.34 3 9 4.34 9 6V7Z"/>
+          </svg>
+          <span class="text-[11px] font-semibold">الخدمات</span>
+        </button>
+
+        <!-- الزر الدائري الأحمر العائم في المنتصف -->
+        <div class="relative -top-5">
+          <button type="button" onclick="showToast('اختصارات جيب السريعة')" class="w-[56px] h-[56px] rounded-full bg-[#e11d38] shadow-[0_6px_20px_rgba(225,29,56,0.45)] flex items-center justify-center tap-scale">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M7 13L12 8L17 13" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="16.5" r="2.2" fill="#FFFFFF"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- التقارير -->
+        <button type="button" class="flex flex-col items-center justify-center gap-1 w-14 text-[#8e8e93]">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="8" y1="6" x2="20" y2="6"/>
+            <line x1="8" y1="12" x2="20" y2="12"/>
+            <line x1="8" y1="18" x2="20" y2="18"/>
+            <circle cx="4" cy="6" r="1" fill="currentColor"/>
+            <circle cx="4" cy="12" r="1" fill="currentColor"/>
+            <circle cx="4" cy="18" r="1" fill="currentColor"/>
+          </svg>
+          <span class="text-[11px] font-semibold">التقارير</span>
+        </button>
+
+        <!-- الملف -->
+        <button type="button" class="flex flex-col items-center justify-center gap-1 w-14 text-[#8e8e93]">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4 20C4 16.6863 7.58172 14 12 14C16.4183 14 20 16.6863 20 20H4Z"/>
+          </svg>
+          <span class="text-[11px] font-semibold">الملف</span>
+        </button>
+      </nav>
+    </div>
+
+
+    <!-- ========================================================= -->
+    <!-- 2. شاشة تحويلات مالية (SCREEN: TRANSFERS - الصورة 2)      -->
+    <!-- ========================================================= -->
+    <div id="screen-transfers" class="hidden flex-1 flex-col px-4 pt-4 pb-8">
+      <!-- شريط الرجوع العلوي -->
+      <div class="flex items-center gap-2.5 mb-5">
+        <button type="button" onclick="navigateTo('screen-home')" class="p-1.5 -mr-1.5 text-white tap-scale" aria-label="رجوع">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <h1 class="text-[18px] font-extrabold text-white">تحويلات مالية</h1>
+      </div>
+
+      <!-- قائمة خيارات التحويل الستة (فقط الأول "تحويل إلى مشترك" تفاعلي حسب طلب المستخدم) -->
+      <div class="flex flex-col gap-3">
+        
+        <!-- 1. تحويل إلى مشترك (تفاعلي!) -->
+        <button type="button" onclick="navigateTo('screen-transfer-subscriber')" class="w-full bg-[#1e1e21] hover:bg-[#252529] border border-[#28282d] rounded-[16px] p-3 flex items-center gap-4 tap-scale text-right">
+          <div class="w-[50px] h-[50px] rounded-[13px] bg-[#26262a] flex items-center justify-center flex-shrink-0">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+              <path d="M7 7H19V15C19 18.866 15.866 22 12 22C8.13401 22 5 18.866 5 15V11" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round"/>
+              <circle cx="18.5" cy="18.5" r="4.5" fill="#1e1e21" stroke="#D91E36" stroke-width="1.6"/>
+              <path d="M17 20L20 17M20 17H17.5M20 17V19.5" stroke="#D91E36" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="text-[15px] font-bold text-white">تحويل إلى مشترك</span>
+        </button>
+
+        <!-- 2. تحويل بين حساباتي (مصارفة) -->
+        <div class="w-full bg-[#1e1e21] border border-[#28282d] rounded-[16px] p-3 flex items-center gap-4">
+          <div class="w-[50px] h-[50px] rounded-[13px] bg-[#26262a] flex items-center justify-center flex-shrink-0">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+              <rect x="6" y="6" width="13" height="13" rx="3" stroke="#9ca3af" stroke-width="1.5"/>
+              <path d="M10 10H22V17C22 20.3 19.3 23 16 23C12.7 23 10 20.3 10 17V13" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M14 16.5C14 15.1 15.1 14 16.5 14C17.9 14 19 15.1 19 16.5C19 17.9 17.9 19 16.5 19" stroke="#D91E36" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="text-[15px] font-bold text-white">تحويل بين حساباتي (مصارفة)</span>
+        </div>
+
+        <!-- 3. حوالات شبكات محلية -->
+        <div class="w-full bg-[#1e1e21] border border-[#28282d] rounded-[16px] p-3 flex items-center gap-4">
+          <div class="w-[50px] h-[50px] rounded-[13px] bg-[#26262a] flex items-center justify-center flex-shrink-0">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+              <path d="M6 7H19V15C19 18.8 15.8 22 12 22C8.2 22 5 18.8 5 15V11" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round"/>
+              <text x="11.5" y="13.5" text-anchor="middle" fill="#D91E36" font-size="6.5" font-weight="800">YE</text>
+              <circle cx="18.5" cy="18.5" r="4.5" fill="#1e1e21" stroke="#D91E36" stroke-width="1.6"/>
+              <path d="M17 17L20 20M20 20H17.5M20 20V17.5" stroke="#D91E36" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="text-[15px] font-bold text-white">حوالات شبكات محلية</span>
+        </div>
+
+        <!-- 4. طلب استلام حوالة -->
+        <div class="w-full bg-[#1e1e21] border border-[#28282d] rounded-[16px] p-3 flex items-center gap-4">
+          <div class="w-[50px] h-[50px] rounded-[13px] bg-[#26262a] flex items-center justify-center flex-shrink-0">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+              <path d="M8 6H19V22L17 20.5L15 22L13 20.5L11 22L9 20.5L8 21.5V6Z" stroke="#9ca3af" stroke-width="1.5"/>
+              <circle cx="20.5" cy="11.5" r="2.2" stroke="#9ca3af" stroke-width="1.4"/>
+              <path d="M11 13H15" stroke="#D91E36" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="text-[15px] font-bold text-white">طلب استلام حوالة</span>
+        </div>
+
+        <!-- 5. بنوك ومحافظ -->
+        <div class="w-full bg-[#1e1e21] border border-[#28282d] rounded-[16px] p-3 flex items-center gap-4">
+          <div class="w-[50px] h-[50px] rounded-[13px] bg-[#26262a] flex items-center justify-center flex-shrink-0">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+              <path d="M6 11L14 6L22 11H6Z" stroke="#9ca3af" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M8.5 11V19M12.5 11V19M16.5 11V19" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M6 20H15" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round"/>
+              <circle cx="19" cy="18.5" r="4.5" fill="#1e1e21" stroke="#D91E36" stroke-width="1.6"/>
+              <path d="M17.5 20L20.5 17M20.5 17H18M20.5 17V19.5" stroke="#D91E36" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="text-[15px] font-bold text-white">بنوك ومحافظ</span>
+        </div>
+
+        <!-- 6. تحويل الى محافظ أخرى - واصل -->
+        <div class="w-full bg-[#1e1e21] border border-[#28282d] rounded-[16px] p-3 flex items-center gap-4">
+          <div class="w-[50px] h-[50px] rounded-[13px] bg-[#26262a] flex items-center justify-center flex-shrink-0">
+            <div class="flex items-center gap-1">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="9" stroke="#2dd4bf" stroke-width="2.5" stroke-dasharray="38 14"/>
+                <circle cx="12" cy="12" r="4.5" stroke="#38bdf8" stroke-width="2.2"/>
+              </svg>
+              <span class="text-[8.5px] font-extrabold text-[#2dd4bf] tracking-tight">WASL</span>
+            </div>
+          </div>
+          <span class="text-[15px] font-bold text-white">تحويل الى محافظ أخرى - واصل</span>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ========================================================= -->
+    <!-- 3. شاشة تحويل إلى مشترك (SCREEN: TRANSFER SUBSCRIBER)    -->
+    <!-- ========================================================= -->
+    <div id="screen-transfer-subscriber" class="hidden flex-1 flex-col px-4 pt-4 pb-8">
+      <!-- شريط الرجوع العلوي -->
+      <div class="flex items-center gap-2.5 mb-5">
+        <button type="button" onclick="navigateTo('screen-transfers')" class="p-1.5 -mr-1.5 text-white tap-scale" aria-label="رجوع">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <h1 class="text-[18px] font-extrabold text-white">تحويل إلى مشترك</h1>
+      </div>
+
+      <!-- مربع الأيقونة العلوي في المنتصف -->
+      <div class="flex justify-center mb-6">
+        <div class="w-[58px] h-[58px] rounded-[14px] bg-[#1e1e21] border border-[#28282d] flex items-center justify-center">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M7 7H19V15C19 18.866 15.866 22 12 22C8.13401 22 5 18.866 5 15V11" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="18.5" cy="18.5" r="4.5" fill="#1e1e21" stroke="#D91E36" stroke-width="1.6"/>
+            <path d="M17 20L20 17M20 17H17.5M20 17V19.5" stroke="#D91E36" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- الصف الأول: حساب المحفظة + زر العين على اليسار -->
+      <div class="flex items-center gap-2.5 mb-4">
+        <div class="jaib-field flex-1 h-[54px] px-3.5 flex items-center justify-between">
+          <span class="jaib-field-label">حساب المحفظة</span>
+          <span id="subAccountDisplay" class="text-[14.5px] font-bold text-[#e4e4e7]">ريال يمني | #####</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#d4d4d8">
+            <path d="M7 10l5 5 5-5z"/>
+          </svg>
+        </div>
+
+        <button type="button" onclick="toggleFieldBalance('subAccountDisplay')" class="w-[54px] h-[54px] rounded-[13px] border border-[#3c3c40] flex items-center justify-center tap-scale flex-shrink-0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D91E36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <line x1="2" y1="2" x2="22" y2="22"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- الصف الثاني: رقم الموبايل + أيقونة القلب + أيقونة الباركود -->
+      <div class="flex items-center gap-2 mb-1.5">
+        <div class="jaib-field flex-1 h-[54px] px-3 flex items-center gap-2.5">
+          <span class="jaib-field-label">رقم الموبايل</span>
+          <!-- أيقونة دفتر جهات الاتصال باللون الأحمر -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" class="flex-shrink-0">
+            <rect x="5" y="3" width="14" height="18" rx="2" stroke="#71717a" stroke-width="1.6"/>
+            <circle cx="12" cy="9.5" r="2.2" stroke="#D91E36" stroke-width="1.6"/>
+            <path d="M8.5 15.5C8.5 13.8 10 12.8 12 12.8C14 12.8 15.5 13.8 15.5 15.5" stroke="#D91E36" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M19 7H21M19 12H21M19 17H21" stroke="#71717a" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <input 
+            id="subPhoneInput" 
+            type="tel" 
+            inputmode="numeric"
+            placeholder="رقم الموبايل" 
+            value="772148589"
+            class="bg-transparent border-none outline-none text-white placeholder-[#9ca3af] text-[14.5px] font-semibold w-full text-right"
+          />
+        </div>
+
+        <!-- زر المفضلة (قلب أحمر) -->
+        <button type="button" onclick="showToast('قائمة المفضلة')" class="w-[52px] h-[54px] rounded-[13px] border border-[#3c3c40] flex items-center justify-center tap-scale flex-shrink-0">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#D91E36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </button>
+
+        <!-- زر مسح QR (أحمر) -->
+        <button type="button" onclick="showToast('ماسح رمز الاستجابة السريعة')" class="w-[52px] h-[54px] rounded-[13px] border border-[#3c3c40] flex items-center justify-center tap-scale flex-shrink-0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D91E36" stroke-width="1.9" stroke-linecap="round">
+            <path d="M4 8V5C4 4.45 4.45 4 5 4H8"/>
+            <path d="M16 4H19C19.55 4 20 4.45 20 5V8"/>
+            <path d="M20 16V19C20 19.55 19.55 20 19 20H16"/>
+            <path d="M8 20H5C4.45 20 4 19.55 4 19V16"/>
+            <line x1="7" y1="12" x2="17" y2="12"/>
+            <line x1="9" y1="9" x2="15" y2="9"/>
+            <line x1="9" y1="15" x2="15" y2="15"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- النص التوضيحي أسفل حقل رقم الموبايل -->
+      <p class="text-[11.5px] text-[#b4b4b8] text-right mb-4 pr-1">
+        يمكنك استخدام الرقم البديل أو رقم الموبايل للتحويل إلى مشترك
+      </p>
+
+      <!-- حقل المبلغ -->
+      <div class="mb-1.5">
+        <div class="jaib-field h-[54px] px-3.5 flex items-center">
+          <span class="jaib-field-label">المبلغ</span>
+          <input 
+            id="subAmountInput" 
+            type="number" 
+            inputmode="decimal"
+            placeholder="المبلغ" 
+            value="10"
+            oninput="updateTafqeet('subAmountInput', 'subTafqeetText')"
+            class="bg-transparent border-none outline-none text-white placeholder-[#9ca3af] text-[15px] font-bold w-full text-right"
+          />
+        </div>
+        <div id="subTafqeetText" class="text-[12px] text-[#9ca3af] text-right mt-1 pr-1 font-medium">عشرة ريال يمني</div>
+      </div>
+
+      <!-- حقل ملاحظات -->
+      <div class="mt-3 mb-7">
+        <div class="jaib-field h-[54px] px-3.5 flex items-center">
+          <input 
+            id="subNotesInput" 
+            type="text" 
+            placeholder="ملاحظات" 
+            class="bg-transparent border-none outline-none text-white placeholder-[#9ca3af] text-[14.5px] font-medium w-full text-right"
+          />
+        </div>
+      </div>
+
+      <!-- زر استمرار -->
+      <button type="button" onclick="openTransferConfirm()" class="w-full h-[50px] rounded-[13px] bg-[#d91e36] hover:bg-[#c3192f] text-white text-[16px] font-extrabold shadow-lg tap-scale">
+        استمرار
+      </button>
+    </div>
+
+
+    <!-- ========================================================= -->
+    <!-- 4. شاشة دفع المشتريات (SCREEN: PURCHASES - الصور 7 و 8)   -->
+    <!-- ========================================================= -->
+    <div id="screen-purchases" class="hidden flex-1 flex-col px-4 pt-4 pb-8">
+      <!-- شريط الرجوع العلوي -->
+      <div class="flex items-center gap-2.5 mb-5">
+        <button type="button" onclick="navigateTo('screen-home')" class="p-1.5 -mr-1.5 text-white tap-scale" aria-label="رجوع">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <h1 class="text-[18px] font-extrabold text-white">دفع المشتريات</h1>
+      </div>
+
+      <!-- مربع الأيقونة العلوي في المنتصف -->
+      <div class="flex justify-center mb-5">
+        <div class="w-[58px] h-[58px] rounded-[14px] bg-[#1e1e21] border border-[#28282d] flex items-center justify-center">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <rect x="8" y="6" width="9" height="16" rx="1.8" stroke="#D91E36" stroke-width="1.6"/>
+            <line x1="10.5" y1="10" x2="14.5" y2="10" stroke="#D91E36" stroke-width="1.4"/>
+            <circle cx="11" cy="14" r="0.8" fill="#D91E36"/>
+            <circle cx="14" cy="14" r="0.8" fill="#D91E36"/>
+            <circle cx="11" cy="17" r="0.8" fill="#D91E36"/>
+            <circle cx="14" cy="17" r="0.8" fill="#D91E36"/>
+            <path d="M17 11H20.5C21.6 11 22.5 11.9 22.5 13V15C22.5 16.1 21.6 17 20.5 17H17" stroke="#9ca3af" stroke-width="1.5"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- أزرار التبويب: عبر جيب / عبر محافظ اخرى -->
+      <div class="grid grid-cols-2 gap-2.5 mb-5">
+        <button type="button" id="tabViaJaib" onclick="switchPurchaseTab('jaib')" class="h-[46px] rounded-[12px] bg-[#2b1418] border border-[#d91e36] text-white text-[14px] font-bold transition">
+          عبر جيب
+        </button>
+        <button type="button" id="tabViaOther" onclick="switchPurchaseTab('other')" class="h-[46px] rounded-[12px] bg-[#1e1e21] border border-transparent text-[#d4d4d8] text-[14px] font-bold transition">
+          عبر محافظ اخرى
+        </button>
+      </div>
+
+      <!-- الصف الأول: حساب المحفظة + زر العين على اليسار -->
+      <div class="flex items-center gap-2.5 mb-4">
+        <div class="jaib-field flex-1 h-[54px] px-3.5 flex items-center justify-between">
+          <span class="jaib-field-label">حساب المحفظة</span>
+          <span id="purAccountDisplay" class="text-[14.5px] font-bold text-[#e4e4e7]">ريال يمني | #####</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#d4d4d8">
+            <path d="M7 10l5 5 5-5z"/>
+          </svg>
+        </div>
+
+        <button type="button" onclick="toggleFieldBalance('purAccountDisplay')" class="w-[54px] h-[54px] rounded-[13px] border border-[#3c3c40] flex items-center justify-center tap-scale flex-shrink-0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D91E36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <line x1="2" y1="2" x2="22" y2="22"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- الصف الثاني: رقم نقطة البيع + كلمة "أو" + زر القلب الأحمر -->
+      <div class="flex items-center gap-2.5 mb-2">
+        <div class="jaib-field flex-1 h-[54px] px-3 flex items-center gap-2.5">
+          <span class="jaib-field-label">رقم نقطة البيع</span>
+          <!-- أيقونة الباركود داخل الحقل على اليمين -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D91E36" stroke-width="1.9" stroke-linecap="round" class="flex-shrink-0">
+            <path d="M4 8V5C4 4.45 4.45 4 5 4H8"/>
+            <path d="M16 4H19C19.55 4 20 4.45 20 5V8"/>
+            <path d="M20 16V19C20 19.55 19.55 20 19 20H16"/>
+            <path d="M8 20H5C4.45 20 4 19.55 4 19V16"/>
+            <line x1="7" y1="12" x2="17" y2="12"/>
+            <line x1="9" y1="9" x2="15" y2="9"/>
+            <line x1="9" y1="15" x2="15" y2="15"/>
+          </svg>
+          <input 
+            id="purPosInput" 
+            type="tel" 
+            inputmode="numeric"
+            placeholder="رقم نقطة البيع" 
+            value="1111111"
+            class="bg-transparent border-none outline-none text-white placeholder-[#9ca3af] text-[14.5px] font-semibold w-full text-right"
+          />
+        </div>
+
+        <span class="text-[13px] font-bold text-[#d4d4d8]">أو</span>
+
+        <!-- زر القلب الأحمر على اليسار -->
+        <button type="button" onclick="showToast('نقاط البيع المفضلة')" class="w-[54px] h-[54px] rounded-[13px] border border-[#3c3c40] flex items-center justify-center tap-scale flex-shrink-0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D91E36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- شريط البحث في المقترحات (مطابق للصورة 8) -->
+      <div class="mb-3 pr-1">
+        <div class="bg-[#0d0d0f] border border-[#232327] rounded-[10px] h-[36px] px-3 flex items-center justify-end gap-2 text-[#71717a]">
+          <span class="text-[12px] font-medium">البحث في المقترحات</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="20" y1="20" x2="16.5" y2="16.5"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- حقل المبلغ -->
+      <div class="mb-1.5">
+        <div class="jaib-field h-[54px] px-3.5 flex items-center">
+          <span class="jaib-field-label">المبلغ</span>
+          <input 
+            id="purAmountInput" 
+            type="number" 
+            inputmode="decimal"
+            placeholder="المبلغ" 
+            value="10"
+            oninput="updateTafqeet('purAmountInput', 'purTafqeetText')"
+            class="bg-transparent border-none outline-none text-white placeholder-[#9ca3af] text-[15px] font-bold w-full text-right"
+          />
+        </div>
+        <div id="purTafqeetText" class="text-[12px] text-[#9ca3af] text-right mt-1 pr-1 font-medium">عشرة ريال يمني</div>
+      </div>
+
+      <!-- حقل ملاحظات -->
+      <div class="mt-3 mb-7">
+        <div class="jaib-field h-[54px] px-3.5 flex items-center">
+          <input 
+            id="purNotesInput" 
+            type="text" 
+            placeholder="ملاحظات" 
+            class="bg-transparent border-none outline-none text-white placeholder-[#9ca3af] text-[14.5px] font-medium w-full text-right"
+          />
+        </div>
+      </div>
+
+      <!-- زر استمرار -->
+      <button type="button" onclick="openPurchaseConfirm()" class="w-full h-[50px] rounded-[13px] bg-[#d91e36] hover:bg-[#c3192f] text-white text-[16px] font-extrabold shadow-lg tap-scale">
+        استمرار
+      </button>
+    </div>
+
+
+    <!-- ========================================================= -->
+    <!-- 5. شاشة آخر العمليات الخلفية (تظهر بشفافية خلف إيصال التحويل) -->
+    <!-- ========================================================= -->
+    <div id="screen-last-operations" class="hidden flex-1 flex-col px-4 pt-4 pb-8">
+      <!-- شريط الرجوع العلوي + أزرار فلتر وتصدير -->
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="navigateTo('screen-home')" class="p-1 text-white tap-scale">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+          <h1 class="text-[18px] font-extrabold text-white">آخر العمليات</h1>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="bg-[#1e1e21] border border-[#2a2a2e] rounded-[10px] px-3 py-1.5 flex items-center gap-1.5 text-[12px] text-[#d4d4d8]">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D91E36" stroke-width="2">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            <span>فلتر</span>
+          </div>
+          <div class="bg-[#1e1e21] border border-[#2a2a2e] rounded-[10px] px-3 py-1.5 flex items-center gap-1.5 text-[12px] text-[#d4d4d8]">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D91E36" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span>تصدير</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- بطاقة عملية سابقة في الخلفية (مطابقة للجزء العلوي الشفاف في الصورة 4) -->
+      <div class="bg-[#1b1b1e] border border-[#27272b] rounded-[16px] p-3.5 mb-3">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-[12px] bg-[#252529] flex items-center justify-center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.6">
+                <path d="M8 4V7M12 3V7M16 4V7" stroke-linecap="round"/>
+                <rect x="4" y="9" width="16" height="10" rx="2"/>
+                <circle cx="12" cy="14" r="2"/>
+              </svg>
+            </div>
+            <div>
+              <div class="text-[14px] font-bold text-white">تحويل مشترك</div>
+              <div class="text-[11px] text-[#8e8e93] mt-0.5">(16:04) 30/10/2026</div>
+            </div>
+          </div>
+          <div dir="ltr" class="text-[14px] font-extrabold text-[#D91E36]">
+            -3,500 <span class="text-[11px] font-normal text-[#9ca3af]">ريال يمني</span>
+          </div>
+        </div>
+        <div class="mt-2.5 pt-2 border-t border-[#26262a] flex items-center justify-between text-[11px] text-[#8e8e93]">
+          <span>الى حساب م*** ع*** ع*** ا*** ف*** - 776494721</span>
+        </div>
+        <div class="mt-1 flex items-center justify-end gap-1.5 text-[11px]">
+          <span class="text-[#8e8e93]">الرصيد بعد العملية</span>
+          <span class="text-white font-bold">31,503.89 ريال يمني</span>
+        </div>
+      </div>
+
+      <!-- بطاقة ثانية بالأسفل لتظهر أطرافها أسفل النافذة المنبثقة كما في الصورة 4 -->
+      <div class="mt-auto bg-[#1b1b1e] border border-[#27272b] rounded-[16px] p-3.5">
+        <div class="flex items-center justify-between">
+          <div class="text-[11px] text-[#8e8e93]">(09:59) 30/10/2026</div>
+          <div dir="ltr" class="text-[14px] font-extrabold text-[#D91E36]">-1,000 <span class="text-[11px] text-[#9ca3af]">ريال يمني</span></div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ========================================================= -->
+    <!-- 6. نافذة تأكيد تحويل إلى مشترك (MODAL - الصورة 6)         -->
+    <!-- ========================================================= -->
+    <div id="modal-transfer-confirm" class="hidden fixed inset-0 z-40 max-w-[430px] mx-auto bg-black/65 flex flex-col justify-end">
+      <div class="bg-[#1e1e21] rounded-t-[24px] px-5 pt-4 pb-7 sheet-animate border-t border-[#2e2e33] shadow-2xl">
+        <!-- زر الإغلاق X في أقصى اليسار -->
+        <div class="flex justify-end">
+          <button type="button" onclick="closeModal('modal-transfer-confirm')" class="p-1.5 text-white hover:text-gray-300 tap-scale" aria-label="إغلاق">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- العنوان -->
+        <h2 class="text-[18px] font-extrabold text-white text-center mb-3.5">بيانات الحركة</h2>
+
+        <!-- شريط المبلغ الرمادي -->
+        <div class="w-full h-[50px] rounded-[12px] bg-[#4a4a4e] flex items-center justify-center gap-2 mb-4">
+          <span id="confirmTransferAmount" class="text-[18px] font-extrabold text-white">10</span>
+          <span class="text-[14px] font-semibold text-[#e4e4e7]">ريال يمني</span>
+        </div>
+
+        <!-- صف العملية -->
+        <div class="flex items-center justify-between mb-3 px-0.5">
+          <span class="text-[13.5px] font-semibold text-[#9ca3af]">العملية</span>
+          <span class="text-[14px] font-extrabold text-white">تحويل إلى مشترك</span>
+        </div>
+
+        <!-- مربع الاسم والرقم القابل للتعديل المباشر -->
+        <div class="w-full rounded-[13px] border border-[#9ca3af] py-2.5 px-3 text-center mb-4">
+          <input 
+            id="confirmTransferNameInput" 
+            type="text" 
+            value="محمد فؤاد عبدالعزيز علي النزيلي"
+            aria-label="اسم المستفيد"
+            class="editable-inline text-center text-[14px] font-extrabold text-white block mb-1"
+          />
+          <input 
+            id="confirmTransferPhoneInput" 
+            type="text" 
+            value="772148589"
+            aria-label="رقم المستفيد"
+            class="editable-inline text-center text-[13.5px] font-bold text-white block"
+          />
+        </div>
+
+        <!-- نص التحذير الأحمر -->
+        <p class="text-[12px] font-bold text-[#e11d38] text-center mb-5">
+          يرجى التحقق من البيانات كون العملية لا يمكن إلغائها
+        </p>
+
+        <!-- أزرار تنفيذ وإلغاء -->
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" onclick="executeTransfer()" class="h-[48px] rounded-[13px] bg-[#e11d38] hover:bg-[#c81730] text-white text-[15px] font-extrabold tap-scale">
+            تنفيذ
+          </button>
+          <button type="button" onclick="closeModal('modal-transfer-confirm')" class="h-[48px] rounded-[13px] bg-transparent border border-[#d4d4d8] text-white text-[15px] font-bold tap-scale">
+            إلغاء
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ========================================================= -->
+    <!-- 7. إيصال تحويل مشترك النهائي (MODAL - الصورة 4)           -->
+    <!-- ========================================================= -->
+    <div id="modal-transfer-receipt" class="hidden fixed inset-0 z-50 max-w-[430px] mx-auto bg-black/60 flex flex-col justify-end">
+      <!-- يغطي حوالي 76% من الشاشة ليترك الربع العلوي شفافاً ويُظهر شاشة آخر العمليات -->
+      <div class="bg-[#1e1e21] rounded-t-[24px] px-5 pt-4 pb-6 sheet-animate border-t border-[#2e2e33] shadow-2xl max-h-[82dvh] overflow-y-auto no-scrollbar">
+        
+        <!-- زر X في أقصى اليسار -->
+        <div class="flex justify-end">
+          <button type="button" onclick="closeReceiptAndGoHome('modal-transfer-receipt')" class="p-1 text-white hover:text-gray-300 tap-scale" aria-label="إغلاق">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- شعار جيب Jaib الأبيض الكبير في المنتصف -->
+        <div class="flex items-center justify-center gap-2 -mt-2 mb-2" dir="ltr">
+          <svg width="46" height="46" viewBox="0 0 44 44" fill="none">
+            <path d="M8 10H31V24C31 30.6274 25.6274 36 19 36C12.3726 36 7 30.6274 7 24V17" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="16.5" cy="20" r="2.8" fill="#FFFFFF"/>
+          </svg>
+          <div class="flex flex-col leading-none text-white">
+            <span class="text-[20px] font-extrabold tracking-tight">جـيـب</span>
+            <span class="text-[17px] font-bold mt-0.5">Jaib</span>
+          </div>
+        </div>
+
+        <!-- عنوان بيانات الحركة -->
+        <h2 class="text-[17px] font-extrabold text-white text-center mb-3">بيانات الحركة</h2>
+
+        <!-- مستطيل المبلغ الرمادي مع الرقم باللون الأحمر -->
+        <div class="w-full h-[48px] rounded-[12px] bg-[#4a4a4e] flex items-center justify-center gap-2 mb-3">
+          <span id="receiptTransferAmount" class="text-[19px] font-extrabold text-[#e11d38]" dir="ltr">50,000</span>
+          <span class="text-[14px] font-bold text-white">ريال يمني</span>
+        </div>
+
+        <!-- تفاصيل الإيصال -->
+        <div class="divide-y divide-[#2a2a2f] text-[13px]">
+          
+          <!-- رقم مرجع العملية -->
+          <div class="py-2.5 flex items-center justify-between">
+            <span class="text-[#9ca3af] font-semibold">رقم مرجع العملية</span>
+            <div class="flex items-center gap-1.5" dir="ltr">
+              <span id="receiptTransferRef" class="text-white font-bold tracking-wide">17940175485292</span>
+              <button type="button" onclick="copyText('receiptTransferRef')" class="text-[#9ca3af] hover:text-white p-0.5" title="نسخ">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- العملية -->
+          <div class="py-2.5 flex items-center justify-between">
+            <span class="text-[#9ca3af] font-semibold">العملية</span>
+            <span class="text-white font-extrabold">تحويل مشترك</span>
+          </div>
+
+          <!-- تاريخ العملية -->
+          <div class="py-2.5 flex items-center justify-between">
+            <span class="text-[#9ca3af] font-semibold">تاريخ العملية</span>
+            <span id="receiptTransferDate" class="text-white font-bold" dir="ltr">(14:58) 30/10/2026</span>
+          </div>
+
+          <!-- المستفيد (قابل للتعديل المباشر) -->
+          <div class="py-2.5 flex items-start justify-between gap-2">
+            <span class="text-[#9ca3af] font-semibold pt-0.5 flex-shrink-0">المستفيد:</span>
+            <div class="flex flex-col items-end flex-1">
+              <input 
+                id="receiptTransferBenName" 
+                type="text" 
+                value="عبدالرحمن محمد صالح مهدي الكامل"
+                class="editable-inline text-left text-[13px] font-extrabold text-white"
+              />
+              <input 
+                id="receiptTransferBenPhone" 
+                type="text" 
+                value="781343355"
+                class="editable-inline text-left text-[12.5px] font-bold text-white mt-0.5"
+              />
+            </div>
+          </div>
+
+          <!-- المودع (قابل للتعديل المباشر) -->
+          <div class="py-2.5 flex items-start justify-between gap-2">
+            <span class="text-[#9ca3af] font-semibold pt-0.5 flex-shrink-0">المودع:</span>
+            <div class="flex flex-col items-end flex-1">
+              <input 
+                id="receiptTransferSenderName" 
+                type="text" 
+                value="بدور سعد علي احمد النزيلي"
+                class="editable-inline text-left text-[13px] font-extrabold text-white"
+              />
+              <input 
+                id="receiptTransferSenderPhone" 
+                type="text" 
+                value="784311558"
+                class="editable-inline text-left text-[12.5px] font-bold text-white mt-0.5"
+              />
+            </div>
+          </div>
+
+          <!-- العمولة -->
+          <div class="py-2.5 flex items-center justify-between">
+            <span class="text-[#9ca3af] font-semibold">العمولة:</span>
+            <span class="text-white font-extrabold">0 ريال يمني</span>
+          </div>
+        </div>
+
+        <!-- أزرار حفظ ومشاركة السفلية -->
+        <div class="flex items-center justify-center gap-12 mt-4 pt-1">
+          <!-- حفظ -->
+          <button type="button" onclick="showToast('تم حفظ صورة الإيصال في الاستوديو')" class="flex flex-col items-center gap-1.5 tap-scale">
+            <div class="w-[52px] h-[52px] rounded-[14px] bg-[#26262a] flex items-center justify-center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e11d38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+            </div>
+            <span class="text-[12.5px] font-bold text-white">حفظ</span>
+          </button>
+
+          <!-- مشاركة -->
+          <button type="button" onclick="showToast('جاري مشاركة الإيصال...')" class="flex flex-col items-center gap-1.5 tap-scale">
+            <div class="w-[52px] h-[52px] rounded-[14px] bg-[#26262a] flex items-center justify-center">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="5" r="3"/>
+                <circle cx="6" cy="12" r="3"/>
+                <circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+            </div>
+            <span class="text-[12.5px] font-bold text-white">مشاركة</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ========================================================= -->
+    <!-- 8. نافذة تأكيد دفع المشتريات (MODAL - الصورة 8)           -->
+    <!-- ========================================================= -->
+    <div id="modal-purchase-confirm" class="hidden fixed inset-0 z-40 max-w-[430px] mx-auto bg-black/65 flex flex-col justify-end">
+      <div class="bg-[#1e1e21] rounded-t-[24px] px-5 pt-4 pb-7 sheet-animate border-t border-[#2e2e33] shadow-2xl">
+        <!-- زر X في أقصى اليسار -->
+        <div class="flex justify-end">
+          <button type="button" onclick="closeModal('modal-purchase-confirm')" class="p-1.5 text-white hover:text-gray-300 tap-scale" aria-label="إغلاق">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- العنوان -->
+        <h2 class="text-[18px] font-extrabold text-white text-center mb-3.5">بيانات الحركة</h2>
+
+        <!-- مستطيل المبلغ الرمادي -->
+        <div class="w-full h-[50px] rounded-[12px] bg-[#4a4a4e] flex items-center justify-center gap-2 mb-4">
+          <span id="confirmPurchaseAmount" class="text-[18px] font-extrabold text-white">10</span>
+          <span class="text-[14px] font-semibold text-[#e4e4e7]">ريال يمني</span>
+        </div>
+
+        <!-- صف العملية -->
+        <div class="py-2.5 border-b border-[#2b2b30] flex items-center justify-between">
+          <span class="text-[13.5px] font-semibold text-[#9ca3af]">العملية</span>
+          <span class="text-[14px] font-extrabold text-white">دفع المشتريات</span>
+        </div>
+
+        <!-- صف المستلم (الاسم والرقم قابلان للتعديل المباشر) -->
+        <div class="py-3 flex items-start justify-between gap-2 mb-4">
+          <span class="text-[13.5px] font-semibold text-[#9ca3af] pt-0.5 flex-shrink-0">المستلم</span>
+          <div class="flex flex-col items-end flex-1">
+            <input 
+              id="confirmPurchaseNameInput" 
+              type="text" 
+              value="محطة شركة النفط رقم 1-فكري"
+              aria-label="اسم المستلم"
+              class="editable-inline text-left text-[14px] font-extrabold text-white"
+            />
+            <input 
+              id="confirmPurchasePosInput" 
+              type="text" 
+              value="1111111"
+              aria-label="رقم نقطة البيع"
+              class="editable-inline text-left text-[12.5px] font-bold text-[#d4d4d8] mt-1"
+            />
+          </div>
+        </div>
+
+        <!-- أزرار تنفيذ وإلغاء -->
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" onclick="executePurchase()" class="h-[48px] rounded-[13px] bg-[#e11d38] hover:bg-[#c81730] text-white text-[15px] font-extrabold tap-scale">
+            تنفيذ
+          </button>
+          <button type="button" onclick="closeModal('modal-purchase-confirm')" class="h-[48px] rounded-[13px] bg-transparent border border-[#d4d4d8] text-white text-[15px] font-bold tap-scale">
+            إلغاء
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ========================================================= -->
+    <!-- 9. إيصال دفع المشتريات النهائي (MODAL - الصورة 9)         -->
+    <!-- ========================================================= -->
+    <div id="modal-purchase-receipt" class="hidden fixed inset-0 z-50 max-w-[430px] mx-auto bg-black/60 flex flex-col justify-end">
+      <!-- يغطي حوالي 78% من الشاشة ليترك الربع العلوي شفافاً ويُظهر الصفحة الرئيسية -->
+      <div class="bg-[#1e1e21] rounded-t-[24px] px-5 pt-4 pb-6 sheet-animate border-t border-[#2e2e33] shadow-2xl max-h-[83dvh] overflow-y-auto no-scrollbar">
+        
+        <!-- زر X في أقصى اليسار -->
+        <div class="flex justify-end">
+          <button type="button" onclick="closeReceiptAndGoHome('modal-purchase-receipt')" class="p-1 text-white hover:text-gray-300 tap-scale" aria-label="إغلاق">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- شعار جيب Jaib الأبيض الكبير في المنتصف -->
+        <div class="flex items-center justify-center gap-2 -mt-2 mb-2" dir="ltr">
+          <svg width="46" height="46" viewBox="0 0 44 44" fill="none">
+            <path d="M8 10H31V24C31 30.6274 25.6274 36 19 36C12.3726 36 7 30.6274 7 24V17" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="16.5" cy="20" r="2.8" fill="#FFFFFF"/>
+          </svg>
+          <div class="flex flex-col leading-none text-white">
+            <span class="text-[20px] font-extrabold tracking-tight">جـيـب</span>
+            <span class="text-[17px] font-bold mt-0.5">Jaib</span>
+          </div>
+        </div>
+
+        <!-- عنوان بيانات الحركة -->
+        <h2 class="text-[17px] font-extrabold text-white text-center mb-3">بيانات الحركة</h2>
+
+        <!-- مستطيل المبلغ الرمادي مع الرقم الأحمر -->
+        <div class="w-full h-[48px] rounded-[12px] bg-[#4a4a4e] flex items-center justify-center gap-2 mb-2.5">
+          <span id="receiptPurchaseAmount" class="text-[19px] font-extrabold text-[#e11d38]" dir="ltr">100</span>
+          <span class="text-[14px] font-bold text-white">ريال يمني</span>
+        </div>
+
+        <!-- تفاصيل الإيصال -->
+        <div class="divide-y divide-[#2a2a2f] text-[13px]">
+          
+          <!-- رقم مرجع العملية -->
+          <div class="py-2 flex items-center justify-between">
+            <span class="text-[#9ca3af] font-semibold">رقم مرجع العملية</span>
+            <div class="flex items-center gap-1.5" dir="ltr">
+              <span id="receiptPurchaseRef" class="text-white font-bold tracking-wide">17977979332257</span>
+              <button type="button" onclick="copyText('receiptPurchaseRef')" class="text-[#9ca3af] hover:text-white p-0.5" title="نسخ">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- العملية -->
+          <div class="py-2 flex items-center justify-between">
+            <span class="text-[#9ca3af] font-semibold">العملية</span>
+            <span class="text-white font-extrabold">دفع مشتريات</span>
+          </div>
+
+          <!-- تاريخ العملية -->
+          <div class="py-2 flex items-center justify-between">
+            <span class="text-[#9ca3af] font-semibold">تاريخ العملية</span>
+            <span id="receiptPurchaseDate" class="text-white font-bold" dir="ltr">(13:43) 11/12/2026</span>
+          </div>
+
+          <!-- رقم العملية -->
+          <div class="py-2 flex items-center justify-between">
+            <span class="text-[#9ca3af] font-semibold">رقم العملية</span>
+            <div class="flex items-center gap-1.5" dir="ltr">
+              <span id="receiptPurchaseOpId" class="text-white font-bold tracking-wide">2345129462418</span>
+              <button type="button" onclick="copyText('receiptPurchaseOpId')" class="text-[#9ca3af] hover:text-white p-0.5" title="نسخ">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- من: (قابل للتعديل المباشر) -->
+          <div class="py-2 flex items-start justify-between gap-2">
+            <span class="text-[#9ca3af] font-semibold pt-0.5 flex-shrink-0">من:</span>
+            <div class="flex flex-col items-end flex-1">
+              <input 
+                id="receiptPurchaseFromMask" 
+                type="text" 
+                value="***********"
+                class="editable-inline text-left text-[13px] font-bold text-white"
+              />
+              <input 
+                id="receiptPurchaseFromNum" 
+                type="text" 
+                value="2412752"
+                class="editable-inline text-left text-[12.5px] font-bold text-white mt-0.5"
+              />
+            </div>
+          </div>
+
+          <!-- الى: (قابل للتعديل المباشر) -->
+          <div class="py-2 flex items-start justify-between gap-2">
+            <span class="text-[#9ca3af] font-semibold pt-0.5 flex-shrink-0">الى:</span>
+            <div class="flex flex-col items-end flex-1">
+              <input 
+                id="receiptPurchaseToName" 
+                type="text" 
+                value="تموينات المزاحم -الحثيلي"
+                class="editable-inline text-left text-[13px] font-extrabold text-white"
+              />
+              <input 
+                id="receiptPurchaseToPos" 
+                type="text" 
+                value="531407"
+                class="editable-inline text-left text-[12.5px] font-bold text-white mt-0.5"
+              />
+            </div>
+          </div>
+
+          <!-- العمولة -->
+          <div class="py-2 flex items-center justify-between">
+            <span class="text-[#9ca3af] font-semibold">العمولة:</span>
+            <span class="text-white font-extrabold">0 ريال يمني</span>
+          </div>
+        </div>
+
+        <!-- أزرار حفظ ومشاركة السفلية -->
+        <div class="flex items-center justify-center gap-12 mt-3.5 pt-1">
+          <!-- حفظ -->
+          <button type="button" onclick="showToast('تم حفظ صورة الإيصال في الاستوديو')" class="flex flex-col items-center gap-1.5 tap-scale">
+            <div class="w-[52px] h-[52px] rounded-[14px] bg-[#26262a] flex items-center justify-center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e11d38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+            </div>
+            <span class="text-[12.5px] font-bold text-white">حفظ</span>
+          </button>
+
+          <!-- مشاركة -->
+          <button type="button" onclick="showToast('جاري مشاركة الإيصال...')" class="flex flex-col items-center gap-1.5 tap-scale">
+            <div class="w-[52px] h-[52px] rounded-[14px] bg-[#26262a] flex items-center justify-center">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="5" r="3"/>
+                <circle cx="6" cy="12" r="3"/>
+                <circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+            </div>
+            <span class="text-[12.5px] font-bold text-white">مشاركة</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- إشعار منبثق خفيف (Toast) بدلاً من alert -->
+    <div id="toastBox" class="fixed top-6 left-1/2 -translate-x-1/2 z-[60] bg-[#27272a] border border-[#3f3f46] text-white text-[13px] font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
+      تم النسخ
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================
+    // إدارة التنقل والحالة العامة للتطبيق
+    // =========================================================
+    let walletBalance = 150000;
+    let isHomeBalanceVisible = false;
+
+    // =========================================================
+    // نظام الصوت: صوت "الترن" المدمج (Web Audio API) + ملف صوتي مرفق
+    // =========================================================
+    let isSoundEnabled = true;
+    let customAudioUrl = null;
+    let customAudioElement = null;
+    let sharedAudioCtx = null;
+
+    function getAudioContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      return sharedAudioCtx;
+    }
+
+    // نغمة "الترن" الافتراضية الواضحة (رنين مزدوج ناعم وحديث)
+    function playBuiltInTernChime() {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+
+      const scheduleTone = (startTime, freq1, freq2, duration) => {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc1.type = 'sine';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq1, startTime);
+        osc2.frequency.setValueAtTime(freq2, startTime);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.22, startTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(startTime);
+        osc2.start(startTime);
+        osc1.stop(startTime + duration + 0.02);
+        osc2.stop(startTime + duration + 0.02);
+      };
+
+      // ترن أول + ترن ثاني متناغم
+      scheduleTone(now, 880, 1318.5, 0.24);
+      scheduleTone(now + 0.14, 1174.66, 1760, 0.36);
+    }
+
+    // تشغيل صوت "الترن" (إما المقطع الصوتي المرفق أو النغمة المدمجة)
+    function playTernSound(forcePlay = false) {
+      if (!forcePlay && !isSoundEnabled) return;
+
+      try {
+        if (customAudioUrl) {
+          if (!customAudioElement) {
+            customAudioElement = new Audio(customAudioUrl);
+          }
+          customAudioElement.currentTime = 0;
+          customAudioElement.play().catch(() => {
+            playBuiltInTernChime();
+          });
+        } else {
+          playBuiltInTernChime();
+        }
+      } catch (err) {
+        playBuiltInTernChime();
+      }
+    }
+
+    function toggleSoundPanel(event) {
+      if (event) event.stopPropagation();
+      const panel = document.getElementById('soundPanel');
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+    }
+
+    function closeSoundPanel() {
+      const panel = document.getElementById('soundPanel');
+      if (panel) panel.classList.add('hidden');
+    }
+
+    document.addEventListener('click', () => {
+      closeSoundPanel();
+    });
+
+    function toggleSoundEnabled() {
+      isSoundEnabled = !isSoundEnabled;
+      const btn = document.getElementById('soundEnabledSwitch');
+      const knob = document.getElementById('soundSwitchKnob');
+      const headerIcon = document.getElementById('soundHeaderIcon');
+
+      if (isSoundEnabled) {
+        btn.classList.remove('bg-[#3f3f46]');
+        btn.classList.add('bg-[#e11d38]');
+        knob.classList.remove('-translate-x-6');
+        knob.classList.add('translate-x-0');
+        headerIcon.setAttribute('stroke', '#e4e4e7');
+        playTernSound(true);
+        showToast('تم تفعيل صوت الترن');
+      } else {
+        btn.classList.remove('bg-[#e11d38]');
+        btn.classList.add('bg-[#3f3f46]');
+        knob.classList.remove('translate-x-0');
+        knob.classList.add('-translate-x-6');
+        headerIcon.setAttribute('stroke', '#71717a');
+        showToast('تم كتم صوت الترن');
+      }
+    }
+
+    function handleCustomAudioUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (customAudioUrl) {
+        URL.revokeObjectURL(customAudioUrl);
+      }
+
+      customAudioUrl = URL.createObjectURL(file);
+      customAudioElement = new Audio(customAudioUrl);
+
+      document.getElementById('soundSourceLabel').textContent = 'مقطع صوتي مخصص (ترن)';
+      document.getElementById('customAudioControls').classList.remove('hidden');
+      document.getElementById('customAudioControls').classList.add('flex');
+      document.getElementById('uploadedFileName').textContent = file.name;
+      document.getElementById('customAudioBadge').classList.remove('hidden');
+
+      if (!isSoundEnabled) {
+        toggleSoundEnabled();
+      } else {
+        playTernSound(true);
+      }
+      showToast('تم إرفاق مقطع صوت الترن بنجاح');
+    }
+
+    function clearCustomAudio() {
+      if (customAudioUrl) {
+        URL.revokeObjectURL(customAudioUrl);
+        customAudioUrl = null;
+      }
+      customAudioElement = null;
+      const input = document.getElementById('customAudioFileInput');
+      if (input) input.value = '';
+
+      document.getElementById('soundSourceLabel').textContent = 'النغمة الافتراضية المدمجة (ترن)';
+      document.getElementById('customAudioControls').classList.add('hidden');
+      document.getElementById('customAudioControls').classList.remove('flex');
+      document.getElementById('customAudioBadge').classList.add('hidden');
+      playBuiltInTernChime();
+      showToast('تمت استعادة نغمة الترن الافتراضية');
+    }
+
+    const screens = [
+      'screen-home',
+      'screen-transfers',
+      'screen-transfer-subscriber',
+      'screen-purchases',
+      'screen-last-operations'
+    ];
+
+    function navigateTo(targetId) {
+      screens.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          if (id === targetId) {
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+          } else {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+          }
+        }
+      });
+      window.scrollTo(0, 0);
+    }
+
+    function closeModal(modalId) {
+      const m = document.getElementById(modalId);
+      if (m) m.classList.add('hidden');
+    }
+
+    function closeReceiptAndGoHome(modalId) {
+      closeModal(modalId);
+      navigateTo('screen-home');
+    }
+
+    // إظهار وإخفاء الرصيد في الشاشة الرئيسية
+    function toggleHomeBalance() {
+      isHomeBalanceVisible = !isHomeBalanceVisible;
+      const dots = document.getElementById('homeBalanceDots');
+      const val = document.getElementById('homeBalanceValue');
+      const eye = document.getElementById('homeEyeIcon');
+
+      if (isHomeBalanceVisible) {
+        dots.classList.add('hidden');
+        val.classList.remove('hidden');
+        val.textContent = walletBalance.toLocaleString('en-US');
+        eye.innerHTML = `
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+          <circle cx="12" cy="12" r="3"/>
+        `;
+      } else {
+        dots.classList.remove('hidden');
+        val.classList.add('hidden');
+        eye.innerHTML = `
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+          <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+          <line x1="2" y1="2" x2="22" y2="22"/>
+        `;
+      }
+    }
+
+    // إظهار وإخفاء الرصيد في حقول الإدخال
+    function toggleFieldBalance(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      if (el.textContent.includes('#####')) {
+        el.textContent = `ريال يمني | ${walletBalance.toLocaleString('en-US')}`;
+      } else {
+        el.textContent = 'ريال يمني | #####';
+      }
+    }
+
+    // مزامنة اسم المستخدم إذا عدّله في الرئيسية
+    function syncUserName(newName) {
+      if (!newName.trim()) return;
+      const senderInput = document.getElementById('receiptTransferSenderName');
+      if (senderInput) {
+        senderInput.value = newName.trim();
+      }
+    }
+
+    // =========================================================
+    // تفقيط الأرقام إلى نص عربي مبسط أسفل حقل المبلغ
+    // =========================================================
+    function numberToArabicWords(num) {
+      const n = Math.floor(Number(num));
+      if (!n || n <= 0) return '';
+      if (n === 10) return 'عشرة ريال يمني';
+      if (n === 100) return 'مائة ريال يمني';
+      if (n === 500) return 'خمسمائة ريال يمني';
+      if (n === 1000) return 'ألف ريال يمني';
+      if (n === 5000) return 'خمسة آلاف ريال يمني';
+      if (n === 10000) return 'عشرة آلاف ريال يمني';
+      if (n === 50000) return 'خمسون ألف ريال يمني';
+      return `${n.toLocaleString('en-US')} ريال يمني`;
+    }
+
+    function updateTafqeet(inputId, textId) {
+      const val = document.getElementById(inputId).value;
+      const out = document.getElementById(textId);
+      if (out) {
+        out.textContent = numberToArabicWords(val);
+      }
+    }
+
+    // =========================================================
+    // مسار 1: تحويل إلى مشترك
+    // =========================================================
+    function openTransferConfirm() {
+      const phone = document.getElementById('subPhoneInput').value.trim() || '772148589';
+      const amountRaw = document.getElementById('subAmountInput').value.trim() || '10';
+      const formattedAmount = Number(amountRaw).toLocaleString('en-US');
+
+      document.getElementById('confirmTransferAmount').textContent = formattedAmount;
+      document.getElementById('confirmTransferPhoneInput').value = phone;
+
+      const modal = document.getElementById('modal-transfer-confirm');
+      modal.classList.remove('hidden');
+    }
+
+    function executeTransfer() {
+      const amountText = document.getElementById('confirmTransferAmount').textContent;
+      const benName = document.getElementById('confirmTransferNameInput').value.trim() || 'عبدالرحمن محمد صالح مهدي الكامل';
+      const benPhone = document.getElementById('confirmTransferPhoneInput').value.trim() || '781343355';
+
+      // إغلاق نافذة التأكيد والانتقال لشاشة آخر العمليات في الخلفية
+      closeModal('modal-transfer-confirm');
+      navigateTo('screen-last-operations');
+
+      // تعبئة بيانات الإيصال النهائي
+      document.getElementById('receiptTransferAmount').textContent = amountText;
+      document.getElementById('receiptTransferBenName').value = benName;
+      document.getElementById('receiptTransferBenPhone').value = benPhone;
+      document.getElementById('receiptTransferRef').textContent = generateRandomDigits(14);
+      document.getElementById('receiptTransferDate').textContent = getFormattedNow();
+
+      // تحديث آخر عملية في الشاشة الرئيسية
+      updateHomeLatestOp('تحويل مشترك', `-${amountText}`);
+
+      // تشغيل صوت "الترن" عند تنفيذ العملية وظهور الإيصال
+      playTernSound(false);
+
+      // إظهار إيصال العملية النهائي
+      const receiptModal = document.getElementById('modal-transfer-receipt');
+      receiptModal.classList.remove('hidden');
+    }
+
+    // =========================================================
+    // مسار 2: دفع المشتريات
+    // =========================================================
+    function switchPurchaseTab(tab) {
+      const btnJaib = document.getElementById('tabViaJaib');
+      const btnOther = document.getElementById('tabViaOther');
+      if (tab === 'jaib') {
+        btnJaib.className = 'h-[46px] rounded-[12px] bg-[#2b1418] border border-[#d91e36] text-white text-[14px] font-bold transition';
+        btnOther.className = 'h-[46px] rounded-[12px] bg-[#1e1e21] border border-transparent text-[#d4d4d8] text-[14px] font-bold transition';
+      } else {
+        btnOther.className = 'h-[46px] rounded-[12px] bg-[#2b1418] border border-[#d91e36] text-white text-[14px] font-bold transition';
+        btnJaib.className = 'h-[46px] rounded-[12px] bg-[#1e1e21] border border-transparent text-[#d4d4d8] text-[14px] font-bold transition';
+      }
+    }
+
+    function openPurchaseConfirm() {
+      const pos = document.getElementById('purPosInput').value.trim() || '1111111';
+      const amountRaw = document.getElementById('purAmountInput').value.trim() || '10';
+      const formattedAmount = Number(amountRaw).toLocaleString('en-US');
+
+      document.getElementById('confirmPurchaseAmount').textContent = formattedAmount;
+      document.getElementById('confirmPurchasePosInput').value = pos;
+
+      const modal = document.getElementById('modal-purchase-confirm');
+      modal.classList.remove('hidden');
+    }
+
+    function executePurchase() {
+      const amountText = document.getElementById('confirmPurchaseAmount').textContent;
+      const merchantName = document.getElementById('confirmPurchaseNameInput').value.trim() || 'تموينات المزاحم -الحثيلي';
+      const merchantPos = document.getElementById('confirmPurchasePosInput').value.trim() || '531407';
+
+      // إغلاق نافذة التأكيد وإظهار الشاشة الرئيسية في الخلفية كما في الصورة 9
+      closeModal('modal-purchase-confirm');
+      navigateTo('screen-home');
+
+      // تعبئة بيانات إيصال دفع المشتريات
+      document.getElementById('receiptPurchaseAmount').textContent = amountText;
+      document.getElementById('receiptPurchaseToName').value = merchantName;
+      document.getElementById('receiptPurchaseToPos').value = merchantPos;
+      document.getElementById('receiptPurchaseRef').textContent = generateRandomDigits(14);
+      document.getElementById('receiptPurchaseOpId').textContent = generateRandomDigits(13);
+      document.getElementById('receiptPurchaseDate').textContent = getFormattedNow();
+
+      // تحديث آخر عملية في الشاشة الرئيسية
+      updateHomeLatestOp('دفع المشتريات', `-${amountText}`);
+
+      // تشغيل صوت "الترن" عند تنفيذ العملية وظهور الإيصال
+      playTernSound(false);
+
+      // إظهار إيصال دفع المشتريات
+      const receiptModal = document.getElementById('modal-purchase-receipt');
+      receiptModal.classList.remove('hidden');
+    }
+
+    // =========================================================
+    // أدوات مساعدة (توليد أرقام مرجعية، التاريخ، النسخ، الإشعارات)
+    // =========================================================
+    function updateHomeLatestOp(title, signedAmount) {
+      const titleEl = document.getElementById('homeLatestOpTitle');
+      const amountEl = document.getElementById('homeLatestOpAmount');
+      if (titleEl) titleEl.textContent = title;
+      if (amountEl) amountEl.textContent = signedAmount;
+    }
+
+    function generateRandomDigits(length) {
+      let result = '179';
+      while (result.length < length) {
+        result += Math.floor(Math.random() * 10);
+      }
+      return result.slice(0, length);
+    }
+
+    function getFormattedNow() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      return `(${hh}:${min}) ${dd}/${mm}/${yyyy}`;
+    }
+
+    function copyText(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const text = el.textContent || el.value;
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ الرقم بنجاح');
+      } catch (e) {
+        showToast('تعذر النسخ');
+      }
+      document.body.removeChild(temp);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('opacity-0');
+      box.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100');
+        box.classList.add('opacity-0');
+      }, 2200);
+    }
+  </script>
+</body>
+</html>
